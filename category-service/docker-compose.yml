@@ -1,0 +1,41 @@
+version: "3.9"
+
+services:
+  category-db:
+    image: postgres:15
+    container_name: category-db
+    environment:
+      POSTGRES_DB: category_db
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+    ports:
+      - "5432:5432"
+    volumes:
+      - category-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d category_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ecommerce-net
+
+  category-service:
+    build: .
+    container_name: category-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    depends_on:
+      category-db:
+        condition: service_healthy
+    networks:
+      - ecommerce-net
+
+volumes:
+  category-data:
+
+networks:
+  ecommerce-net:
+    external: true

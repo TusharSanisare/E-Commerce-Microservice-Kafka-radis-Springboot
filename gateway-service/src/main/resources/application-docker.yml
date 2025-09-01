@@ -1,0 +1,70 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway-service
+
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true # services names lowercase
+
+      default-filters:
+        - RemoveRequestHeader=Cookie
+        - TokenRelay
+      routes:
+        - id: keycloak
+          uri: http://localhost:8440
+          predicates:
+            - Path=/auth/**
+          filters:
+            - StripPrefix=1
+
+        - id: user-service
+          uri: http://user-service:8084
+          predicates:
+            - Path=/api/users/**
+          filters:
+            - AddRequestHeader=X-User-Id, "#{principal?.claims['sub']}"
+            - AddRequestHeader=X-User-Email, "#{principal?.claims['email']}"
+            - AddRequestHeader=X-User-Roles, "#{principal?.claims['realm_access']['roles']}"
+
+        - id: category-service
+          uri: http://category-service:8081
+          predicates:
+            - Path=/api/categories/**
+          filters:
+            - AddRequestHeader=X-User-Id, "#{principal?.claims['sub']}"
+            - AddRequestHeader=X-User-Email, "#{principal?.claims['email']}"
+            - AddRequestHeader=X-User-Roles, "#{principal?.claims['realm_access']['roles']}"
+
+        - id: product-service
+          uri: http://product-service:8083
+          predicates:
+            - Path=/api/products/**
+          filters:
+            - AddRequestHeader=X-User-Id, "#{principal?.claims['sub']}"
+            - AddRequestHeader=X-User-Email, "#{principal?.claims['email']}"
+            - AddRequestHeader=X-User-Roles, "#{principal?.claims['realm_access']['roles']}"
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8441/realms/master
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-server:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
